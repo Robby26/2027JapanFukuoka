@@ -1,0 +1,904 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <title>2027 九州爸媽自由行｜旅遊助理</title>
+  
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  
+  <!-- Google Fonts: Noto Sans TC & Inter -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Noto+Sans+TC:wght@400;500;700&display=swap" rel="stylesheet">
+  
+  <!-- QRCode.js for crisp client-side QR Code generation -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          colors: {
+            indigoJP: '#23406B',
+            indigoLight: '#EDF2F7',
+            washiBg: '#F8F7F4',
+            terracotta: '#C86D51',
+            goldAccent: '#D9A05B',
+            inkDark: '#1E293B',
+            inkMuted: '#64748B',
+          },
+          fontFamily: {
+            sans: ['"Noto Sans TC"', '"Inter"', '-apple-system', 'BlinkMacSystemFont', 'sans-serif'],
+          },
+          borderRadius: {
+            'card': '16px',
+          }
+        }
+      }
+    }
+  </script>
+
+  <style>
+    body {
+      background-color: #F8F7F4;
+      color: #1E293B;
+      -webkit-tap-highlight-color: transparent;
+      padding-bottom: env(safe-area-inset-bottom, 24px);
+    }
+
+    /* Hide scrollbar for horizontal day selector while maintaining scroll */
+    .no-scrollbar::-webkit-scrollbar {
+      display: none;
+    }
+    .no-scrollbar {
+      -ms-overflow-style: none;
+      scrollbar-width: none;
+    }
+
+    /* Consistent 16px rounded cards with soft Japanese elevation */
+    .jp-card {
+      background-color: #FFFFFF;
+      border-radius: 16px;
+      border: 1px solid rgba(35, 64, 107, 0.08);
+      box-shadow: 0 4px 16px rgba(35, 64, 107, 0.04);
+    }
+
+    /* Safe top padding for iPhone Dynamic Island / Notch */
+    .safe-top {
+      padding-top: max(12px, env(safe-area-inset-top));
+    }
+
+    /* QR Code container centering */
+    #qrcode-canvas img, #qrcode-canvas canvas {
+      margin: 0 auto;
+      border-radius: 8px;
+    }
+  </style>
+</head>
+<body class="antialiased selection:bg-indigoJP selection:text-white">
+
+  <!-- Sticky Header -->
+  <header class="sticky top-0 z-40 bg-[#F8F7F4]/95 backdrop-blur-md border-b border-indigoJP/10 safe-top">
+    <div class="max-w-lg mx-auto px-4 pt-2 pb-3">
+      <div class="flex items-center justify-between mb-3">
+        <div>
+          <span class="inline-block text-[11px] font-semibold tracking-wider text-indigoJP bg-indigoJP/10 px-2.5 py-0.5 rounded-full mb-1">
+            2027/02/11 – 02/18・8天7夜
+          </span>
+          <h1 class="text-xl font-bold text-indigoJP tracking-tight">九州爸媽自由行</h1>
+        </div>
+        <button onclick="openQuickQRMenu()" class="flex items-center gap-1.5 bg-indigoJP text-white text-xs font-medium px-3.5 py-2.5 rounded-2xl shadow-sm active:scale-95 transition">
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M3 3h6v6H3V3zm12 0h6v6h-6V3zM3 15h6v6H3v-6zm12 3h3m3 0h-3m0 0v-3m0 3v3" />
+          </svg>
+          <span>常用導航QR</span>
+        </button>
+      </div>
+
+      <!-- Primary Navigation Tabs -->
+      <nav class="grid grid-cols-3 gap-1.5 bg-indigoJP/5 p-1 rounded-2xl" role="tablist">
+        <button id="tab-itinerary" onclick="switchTab('itinerary')" class="tab-btn py-2 text-sm font-bold rounded-xl transition bg-indigoJP text-white shadow-sm">
+          每日行程
+        </button>
+        <button id="tab-hotels" onclick="switchTab('hotels')" class="tab-btn py-2 text-sm font-medium rounded-xl transition text-indigoJP hover:bg-white/60">
+          住宿與交通
+        </button>
+        <button id="tab-checklist" onclick="switchTab('checklist')" class="tab-btn py-2 text-sm font-medium rounded-xl transition text-indigoJP hover:bg-white/60">
+          清單與費用
+        </button>
+      </nav>
+    </div>
+  </header>
+
+  <!-- Main Content Container (Optimized for iPhone 17 Pro / Pro Max width) -->
+  <main class="max-w-lg mx-auto px-4 pt-4 pb-12">
+
+    <!-- ==================== VIEW 1: DAILY ITINERARY (每日行程) ==================== -->
+    <section id="view-itinerary" class="space-y-4">
+      
+      <!-- Horizontal Scrollable Day Selector -->
+      <div class="flex items-center gap-2 overflow-x-auto no-scrollbar py-1 -mx-4 px-4" id="day-pills-container">
+        <!-- Populated by JS -->
+      </div>
+
+      <!-- Top 3 Golden Rules Banner (Collapsible / Compact) -->
+      <div class="jp-card p-3.5 bg-gradient-to-r from-indigoJP/[0.03] to-goldAccent/[0.08] border-indigoJP/15">
+        <div class="flex items-center justify-between cursor-pointer" onclick="toggleGoldenRules()">
+          <div class="flex items-center gap-2">
+            <span class="w-6 h-6 rounded-full bg-indigoJP text-white text-xs font-bold flex items-center justify-center">重</span>
+            <span class="text-sm font-bold text-indigoJP">給爸媽的 3 個核心提醒</span>
+          </div>
+          <svg id="rules-chevron" class="w-4 h-4 text-indigoJP transition-transform" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M19 9l-7 7-7-7" />
+          </svg>
+        </div>
+        <ul id="golden-rules-list" class="hidden mt-3 pt-2.5 border-t border-indigoJP/10 space-y-2 text-xs text-inkDark leading-relaxed">
+          <li class="flex items-start gap-2">
+            <span class="text-terracotta font-bold">01</span>
+            <span><strong>2/12 與 2/15 為 Klook 跟團：</strong>請提前備好電子憑證，準時至博多站筑紫口 LAWSON 集合。</span>
+          </li>
+          <li class="flex items-start gap-2">
+            <span class="text-terracotta font-bold">02</span>
+            <span><strong>2/15 由布院一泊二食：</strong>含和牛壽喜燒晚餐＋早餐，客房有私人溫泉（先至「仙洞」辦入住）。</span>
+          </li>
+          <li class="flex items-start gap-2">
+            <span class="text-terracotta font-bold">03</span>
+            <span><strong>2/16 17:17 由布院之森：</strong>別府觀光務必預留返程時間，16:15 前須回到由布院站。</span>
+          </li>
+        </ul>
+      </div>
+
+      <!-- Dynamic Day Detail Card Container -->
+      <div id="day-detail-container" class="space-y-4">
+        <!-- Populated by JS -->
+      </div>
+    </section>
+
+    <!-- ==================== VIEW 2: HOTELS & TRANSIT (住宿與交通) ==================== -->
+    <section id="view-hotels" class="hidden space-y-5">
+      
+      <!-- Critical Alert: 2/11 Airport HIS Ticket Exchange -->
+      <div class="jp-card p-4 border-l-4 border-l-terracotta">
+        <div class="flex items-start justify-between gap-2 mb-2">
+          <div>
+            <span class="text-[11px] font-bold text-terracotta bg-terracotta/10 px-2 py-0.5 rounded-full">2/11 抵達首站任務</span>
+            <h2 class="text-base font-bold text-indigoJP mt-1">福岡機場 HIS 櫃檯換巴士券</h2>
+          </div>
+          <span class="text-xs font-semibold text-inkMuted">營業 08:30–19:30</span>
+        </div>
+        <p class="text-xs text-inkDark leading-relaxed mb-3">
+          18:00 抵達國際線 1F 入境大廳後，往右側旅行社櫃檯找 <strong>HIS</strong>，出示 Klook 憑證兌換 2 張<strong>「別府＆由布院巴士1日券（廣域 Wide）」</strong>（勿拿成 Mini 券）。
+        </p>
+        <div class="grid grid-cols-2 gap-2">
+          <a href="https://www.google.com/maps/search/?api=1&query=Fukuoka+Airport+International+Terminal" target="_blank" rel="noopener" class="flex items-center justify-center gap-1.5 bg-indigoJP text-white text-xs font-semibold py-3 px-3 rounded-2xl active:scale-95 transition">
+            <span>📍 機場國際線地圖</span>
+          </a>
+          <button onclick="showQR('福岡機場國際線 1F (HIS 櫃檯)', 'https://www.google.com/maps/search/?api=1&query=Fukuoka+Airport+International+Terminal', '入境大廳右側旅行社櫃檯區尋找 HIS 標誌')" class="flex items-center justify-center gap-1.5 bg-indigoLight text-indigoJP text-xs font-semibold py-3 px-3 rounded-2xl active:scale-95 transition">
+            <span>📱 顯示 QR Code</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- Hotel 1: EN HOTEL Hakata -->
+      <div class="jp-card p-4 space-y-3.5">
+        <div class="flex items-start justify-between">
+          <div>
+            <div class="flex items-center gap-2">
+              <span class="text-[11px] font-bold bg-indigoJP text-white px-2.5 py-0.5 rounded-full">住 6 晚</span>
+              <span class="text-xs font-medium text-inkMuted">2/11–2/15、2/16–2/18</span>
+            </div>
+            <h2 class="text-lg font-bold text-indigoJP mt-1.5">EN HOTEL Hakata</h2>
+            <p class="text-xs text-inkMuted">エンホテル博多｜電話：092-461-0505</p>
+          </div>
+        </div>
+
+        <div class="bg-washiBg p-3 rounded-2xl text-xs space-y-1.5">
+          <p class="font-semibold text-indigoJP">🚶 JR 博多站步行約 7 分鐘：</p>
+          <p class="text-inkDark leading-relaxed">出「博多口」往 <strong>西17 / 西21 出口</strong>方向，沿「はかた駅前通り」直行即達。（地鐵櫛田神社前 7 號出口步行 2 分鐘）</p>
+        </div>
+
+        <!-- Taxi Show Card -->
+        <div class="border-2 border-dashed border-indigoJP/30 bg-indigoJP/[0.02] p-3.5 rounded-2xl">
+          <div class="flex items-center justify-between mb-1">
+            <span class="text-[11px] font-bold text-indigoJP">🚕 搭計程車請出示給司機看</span>
+            <button onclick="copyText('エンホテル博多 福岡県福岡市博多区博多駅前3-30-25')" class="text-[11px] text-indigoJP underline">複製地址</button>
+          </div>
+          <p class="text-lg font-bold text-inkDark tracking-wide">エンホテル博多</p>
+          <p class="text-sm font-medium text-inkDark">福岡県福岡市博多区博多駅前3-30-25</p>
+        </div>
+
+        <!-- Maps & QR Actions -->
+        <div class="space-y-2 pt-1">
+          <div class="grid grid-cols-2 gap-2">
+            <a href="https://www.google.com/maps/dir/?api=1&origin=Hakata+Station+Fukuoka&destination=EN+HOTEL+Hakata+Fukuoka&travelmode=walking" target="_blank" rel="noopener" class="flex items-center justify-center gap-1.5 bg-indigoJP text-white text-xs font-semibold py-3 px-3 rounded-2xl active:scale-95 transition">
+              <span>🚶 博多站步行導航</span>
+            </a>
+            <button onclick="showQR('博多站 → EN HOTEL 步行導航', 'https://www.google.com/maps/dir/?api=1&origin=Hakata+Station+Fukuoka&destination=EN+HOTEL+Hakata+Fukuoka&travelmode=walking', '博多口 → 西17/21出口 → 步行約7分鐘')" class="flex items-center justify-center gap-1.5 bg-indigoLight text-indigoJP text-xs font-semibold py-3 px-3 rounded-2xl active:scale-95 transition">
+              <span>📱 導航 QR Code</span>
+            </button>
+          </div>
+          <a href="https://www.google.com/maps/search/?api=1&query=EN+HOTEL+Hakata+Fukuoka" target="_blank" rel="noopener" class="flex items-center justify-center gap-1.5 w-full border border-indigoJP/20 text-indigoJP text-xs font-semibold py-2.5 rounded-2xl active:scale-95 transition">
+            <span>📍 在 Google Maps 查看飯店位置</span>
+          </a>
+        </div>
+      </div>
+
+      <!-- Hotel 2: Grandpia Resort Yufuin -->
+      <div class="jp-card p-4 space-y-3.5">
+        <div>
+          <div class="flex items-center gap-2">
+            <span class="text-[11px] font-bold bg-goldAccent text-white px-2.5 py-0.5 rounded-full">2/15 住 1 晚</span>
+            <span class="text-xs font-medium text-inkMuted">一泊二食・和牛壽喜燒</span>
+          </div>
+          <h2 class="text-lg font-bold text-indigoJP mt-1.5">Grandpia Resort Yufuin</h2>
+          <p class="text-xs text-inkMuted">Grandpiaリゾート湯布院｜入住 16:00 / 退房 10:00</p>
+        </div>
+
+        <!-- Critical Check-in Warning -->
+        <div class="bg-terracotta/10 border border-terracotta/30 p-3.5 rounded-2xl space-y-1">
+          <p class="text-xs font-bold text-terracotta">⚠️ 重要：勿直接前往客房！</p>
+          <p class="text-xs text-inkDark leading-relaxed">
+            2/15 由布院下車後，請<strong>先到「ほたるの宿 仙洞（螢之宿仙洞）」櫃檯辦入住領鑰匙</strong>（電話：0977-84-4294），再前往 Grandpia 客房（電話：0977-33-9022）。
+          </p>
+        </div>
+
+        <!-- Taxi Show Card for Sendo Check-in -->
+        <div class="border-2 border-dashed border-indigoJP/30 bg-indigoJP/[0.02] p-3.5 rounded-2xl">
+          <div class="flex items-center justify-between mb-1">
+            <span class="text-[11px] font-bold text-indigoJP">🚕 搭計程車請先去「仙洞」櫃檯</span>
+            <button onclick="copyText('ほたるの宿 仙洞 大分県由布市湯布院町川上2634-1')" class="text-[11px] text-indigoJP underline">複製地址</button>
+          </div>
+          <p class="text-lg font-bold text-inkDark">ほたるの宿 仙洞（チェックイン）</p>
+          <p class="text-sm font-medium text-inkDark">大分県由布市湯布院町川上2634-1</p>
+        </div>
+
+        <!-- Maps & QR Actions -->
+        <div class="space-y-2 pt-1">
+          <div class="grid grid-cols-2 gap-2">
+            <a href="https://www.google.com/maps/dir/?api=1&origin=Yufuin+Station&destination=Hotaru+no+Yado+Sendo+Yufuin&travelmode=walking" target="_blank" rel="noopener" class="flex items-center justify-center gap-1.5 bg-indigoJP text-white text-xs font-semibold py-3 px-2 rounded-2xl active:scale-95 transition">
+              <span>🚶 步行至仙洞櫃檯</span>
+            </a>
+            <button onclick="showQR('由布院站 → 仙洞櫃檯 (步行導航)', 'https://www.google.com/maps/dir/?api=1&origin=Yufuin+Station&destination=Hotaru+no+Yado+Sendo+Yufuin&travelmode=walking', '步行約 15 分鐘，先在此領鑰匙再前往客房')" class="flex items-center justify-center gap-1.5 bg-indigoLight text-indigoJP text-xs font-semibold py-3 px-2 rounded-2xl active:scale-95 transition">
+              <span>📱 步行 QR Code</span>
+            </button>
+          </div>
+          <div class="grid grid-cols-2 gap-2">
+            <a href="https://www.google.com/maps/dir/?api=1&origin=Yufuin+Station&destination=Hotaru+no+Yado+Sendo+Yufuin&travelmode=driving" target="_blank" rel="noopener" class="flex items-center justify-center gap-1.5 bg-indigoJP/90 text-white text-xs font-semibold py-3 px-2 rounded-2xl active:scale-95 transition">
+              <span>🚕 計程車至仙洞</span>
+            </a>
+            <button onclick="showQR('由布院站 → 仙洞櫃檯 (計程車路線)', 'https://www.google.com/maps/dir/?api=1&origin=Yufuin+Station&destination=Hotaru+no+Yado+Sendo+Yufuin&travelmode=driving', '帶大件過夜行李建議搭計程車，車程約 5 分鐘')" class="flex items-center justify-center gap-1.5 bg-indigoLight text-indigoJP text-xs font-semibold py-3 px-2 rounded-2xl active:scale-95 transition">
+              <span>📱 車程 QR Code</span>
+            </button>
+          </div>
+          <div class="grid grid-cols-2 gap-2">
+            <a href="https://www.google.com/maps/search/?api=1&query=%E3%81%BB%E3%81%9F%E3%82%8B%E3%81%AE%E5%AE%BF%E4%BB%99%E6%B4%9E+2634-1" target="_blank" rel="noopener" class="flex items-center justify-center gap-1 border border-indigoJP/20 text-indigoJP text-xs font-semibold py-2.5 rounded-2xl">
+              <span>📍 仙洞櫃檯位置</span>
+            </a>
+            <a href="https://www.google.com/maps/search/?api=1&query=Grandpia+Resort+Yufuin+2710-18" target="_blank" rel="noopener" class="flex items-center justify-center gap-1 border border-indigoJP/20 text-indigoJP text-xs font-semibold py-2.5 rounded-2xl">
+              <span>📍 Grandpia 客房</span>
+            </a>
+          </div>
+        </div>
+      </div>
+
+      <!-- Klook Meeting Point Card -->
+      <div class="jp-card p-4 space-y-3">
+        <div>
+          <span class="text-[11px] font-bold bg-indigoJP/10 text-indigoJP px-2.5 py-0.5 rounded-full">2/12 & 2/15 兩團集合點</span>
+          <h2 class="text-base font-bold text-indigoJP mt-1.5">博多站筑紫口・福岡東方飯店旁 LAWSON</h2>
+          <p class="text-xs text-inkMuted mt-0.5">2/12 建議 07:45 前抵達｜2/15 建議 08:10 前抵達</p>
+        </div>
+        <div class="grid grid-cols-2 gap-2">
+          <a href="https://www.google.com/maps/search/?api=1&query=LAWSON+Oriental+Hotel+Fukuoka+Hakata+Station" target="_blank" rel="noopener" class="flex items-center justify-center gap-1.5 bg-indigoJP text-white text-xs font-semibold py-3 px-3 rounded-2xl active:scale-95 transition">
+            <span>📍 開啟集合點地圖</span>
+          </a>
+          <button onclick="showQR('Klook 集合點：東方飯店旁 LAWSON', 'https://www.google.com/maps/search/?api=1&query=LAWSON+Oriental+Hotel+Fukuoka+Hakata+Station', '位於博多站筑紫口側，非飯店門口')" class="flex items-center justify-center gap-1.5 bg-indigoLight text-indigoJP text-xs font-semibold py-3 px-3 rounded-2xl active:scale-95 transition">
+            <span>📱 集合點 QR Code</span>
+          </button>
+        </div>
+      </div>
+
+    </section>
+
+    <!-- ==================== VIEW 3: CHECKLIST & BUDGET (清單與費用) ==================== -->
+    <section id="view-checklist" class="hidden space-y-5">
+      
+      <!-- Interactive Checklist Card -->
+      <div class="jp-card p-4">
+        <div class="flex items-center justify-between mb-3">
+          <div>
+            <h2 class="text-base font-bold text-indigoJP">出發前待辦清單</h2>
+            <p class="text-xs text-inkMuted">點擊即可勾選，進度會自動儲存在手機</p>
+          </div>
+          <span id="checklist-progress" class="text-xs font-bold text-indigoJP bg-indigoLight px-2.5 py-1 rounded-full">0/11</span>
+        </div>
+        <div id="checklist-items" class="space-y-2">
+          <!-- Populated by JS -->
+        </div>
+      </div>
+
+      <!-- Confirmed Budget Summary Card -->
+      <div class="jp-card p-4 space-y-3">
+        <h2 class="text-base font-bold text-indigoJP">已確認訂單費用總表（2 人合計）</h2>
+        
+        <!-- TWD Paid -->
+        <div class="bg-washiBg p-3.5 rounded-2xl space-y-2">
+          <div class="flex justify-between items-center text-xs text-inkMuted border-b border-indigoJP/10 pb-1.5">
+            <span>台幣已付款項目</span>
+            <span class="font-bold text-indigoJP text-sm">NT$ 42,758</span>
+          </div>
+          <div class="flex justify-between text-xs">
+            <span>星宇航空來回機票</span>
+            <span class="font-medium">NT$ 31,654</span>
+          </div>
+          <div class="flex justify-between text-xs">
+            <span>Klook 高千穗一日遊（含遊船）</span>
+            <span class="font-medium">NT$ 4,352</span>
+          </div>
+          <div class="flex justify-between text-xs">
+            <span>Klook 由布院＋由布院之森</span>
+            <span class="font-medium">NT$ 6,752</span>
+          </div>
+        </div>
+
+        <!-- JPY Bookings -->
+        <div class="bg-washiBg p-3.5 rounded-2xl space-y-2">
+          <div class="flex justify-between items-center text-xs text-inkMuted border-b border-indigoJP/10 pb-1.5">
+            <span>日本 7 晚住宿訂單</span>
+            <span class="font-bold text-indigoJP text-sm">¥ 154,938</span>
+          </div>
+          <div class="flex justify-between text-xs">
+            <span>EN HOTEL 第一段（2/11–2/15）</span>
+            <span class="font-medium">¥ 87,260</span>
+          </div>
+          <div class="flex justify-between text-xs">
+            <span>由布院 Grandpia（2/15 一泊二食）</span>
+            <span class="font-medium">¥ 40,780</span>
+          </div>
+          <div class="flex justify-between text-xs">
+            <span>EN HOTEL 第二段（2/16–2/18）</span>
+            <span class="font-medium">¥ 26,898</span>
+          </div>
+          <p class="text-[11px] text-inkMuted pt-1">＊福岡住宿稅現場另付約 ¥2,400；高千穗小火車現金約 ¥4,600。</p>
+        </div>
+      </div>
+
+    </section>
+  </main>
+
+  <!-- ==================== MODAL: QR CODE & DIRECT LINK ==================== -->
+  <div id="qr-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-inkDark/60 backdrop-blur-xs p-4" onclick="closeQRModal(event)">
+    <div class="bg-white w-full max-w-sm rounded-2xl p-5 shadow-2xl space-y-4 text-center" onclick="event.stopPropagation()">
+      <div class="flex items-center justify-between">
+        <span class="text-xs font-bold text-indigoJP bg-indigoLight px-2.5 py-1 rounded-full">Google Maps 導航</span>
+        <button onclick="closeQRModal()" class="w-8 h-8 rounded-full bg-washiBg text-inkMuted flex items-center justify-center font-bold">✕</button>
+      </div>
+      
+      <div>
+        <h3 id="qr-title" class="text-base font-bold text-indigoJP">地點名稱</h3>
+        <p id="qr-subtitle" class="text-xs text-inkMuted mt-1">副標題說明</p>
+      </div>
+
+      <!-- QR Code Render Area -->
+      <div class="bg-washiBg p-4 rounded-2xl border border-indigoJP/10">
+        <div id="qrcode-canvas" class="flex justify-center"></div>
+        <p class="text-[11px] text-inkMuted mt-2.5">請用另一支手機相機掃描，或直接點擊下方按鈕</p>
+      </div>
+
+      <!-- Direct Google Maps Button -->
+      <a id="qr-direct-link" href="#" target="_blank" rel="noopener" class="flex items-center justify-center gap-2 w-full bg-indigoJP text-white font-bold text-sm py-3.5 rounded-2xl shadow-md active:scale-95 transition">
+        <svg class="w-4 h-4" fill="currentColor" viewBox="0 0 24 24">
+          <path d="M12 2C8.13 2 5 5.13 5 9c0 5.25 7 13 7 13s7-7.75 7-13c0-3.87-3.13-7-7-7zm0 9.5a2.5 2.5 0 010-5 2.5 2.5 0 010 5z"/>
+        </svg>
+        <span>直接開啟 Google Maps</span>
+      </a>
+    </div>
+  </div>
+
+  <!-- ==================== MODAL: QUICK QR DIRECTORY ==================== -->
+  <div id="quick-qr-modal" class="fixed inset-0 z-50 hidden items-end sm:items-center justify-center bg-inkDark/60 backdrop-blur-xs p-4" onclick="closeQuickQRMenu(event)">
+    <div class="bg-white w-full max-w-md rounded-2xl p-5 shadow-2xl space-y-3 max-h-[82vh] overflow-y-auto" onclick="event.stopPropagation()">
+      <div class="flex items-center justify-between pb-2 border-b border-indigoJP/10">
+        <div>
+          <h3 class="text-base font-bold text-indigoJP">核心交通與路線 QR Code</h3>
+          <p class="text-xs text-inkMuted">點擊任一路線可顯示掃描碼與地圖連結</p>
+        </div>
+        <button onclick="closeQuickQRMenu()" class="w-8 h-8 rounded-full bg-washiBg text-inkMuted flex items-center justify-center font-bold">✕</button>
+      </div>
+      <div id="quick-qr-list" class="space-y-2">
+        <!-- Populated by JS -->
+      </div>
+    </div>
+  </div>
+
+  <!-- Toast Notification -->
+  <div id="toast" class="fixed bottom-6 left-1/2 -translate-x-1/2 z-50 hidden bg-indigoJP text-white text-xs font-medium px-4 py-2.5 rounded-full shadow-lg">
+    已複製到剪貼簿
+  </div>
+
+  <script>
+    // ==================== ITINERARY DATA ====================
+    const itineraryData = [
+      {
+        day: 'D1',
+        date: '2/11 (四)',
+        title: '抵達福岡・機場換巴士票',
+        hotel: 'EN HOTEL Hakata',
+        hotelMap: 'https://www.google.com/maps/search/?api=1&query=EN+HOTEL+Hakata+Fukuoka',
+        budget: '機場地鐵 ¥600–700 ＋ 晚餐 ¥2,000–3,500',
+        tips: [
+          '入境後優先至國際線 1F 右側 HIS 櫃檯，出示 Klook 憑證換「廣域 Wide」巴士券。',
+          '國際線搭免費接駁巴士至國內線，再轉地鐵至博多站，步行約 7 分鐘到飯店。'
+        ],
+        stops: [
+          { time: '14:45', name: '桃園機場起飛 (星宇 JX840)', transport: '國際航班', mapUrl: 'https://www.google.com/maps/search/?api=1&query=Taoyuan+International+Airport' },
+          { time: '18:00', name: '抵達福岡機場・國際線 1F HIS 換票', transport: '機場步行', mapUrl: 'https://www.google.com/maps/search/?api=1&query=Fukuoka+Airport+International+Terminal', isHighlight: true },
+          { time: '19:00', name: '前往博多站 → EN HOTEL Hakata', transport: '接駁＋地鐵＋步行', mapUrl: 'https://www.google.com/maps/dir/?api=1&origin=Hakata+Station+Fukuoka&destination=EN+HOTEL+Hakata+Fukuoka&travelmode=walking', isRoute: true },
+          { time: '晚間', name: '博多站周邊晚餐・採買隔日早餐', transport: '步行', mapUrl: 'https://www.google.com/maps/search/?api=1&query=Hakata+Station+Restaurants' }
+        ]
+      },
+      {
+        day: 'D2',
+        date: '2/12 (五)',
+        title: '高千穗峽遊船・小火車一日團',
+        hotel: 'EN HOTEL Hakata',
+        hotelMap: 'https://www.google.com/maps/search/?api=1&query=EN+HOTEL+Hakata+Fukuoka',
+        budget: '小火車現金約 ¥4,600 ＋ 餐飲 ¥3,000–5,000（Klook 已付）',
+        tips: [
+          '08:00 準時出發，建議 07:45 前抵達博多站筑紫口 LAWSON 集合。',
+          '峽谷與天安河原有階梯石路，請穿防滑鞋、保暖外套，並備日圓現金搭小火車。'
+        ],
+        stops: [
+          { time: '07:45前', name: '集合：福岡東方飯店旁 LAWSON', transport: '步行穿越博多站', mapUrl: 'https://www.google.com/maps/search/?api=1&query=LAWSON+Oriental+Hotel+Fukuoka+Hakata+Station', isHighlight: true },
+          { time: '11:00', name: '高千穗峽・真名井瀑布（約60分）', transport: 'Klook 遊覽車', mapUrl: 'https://www.google.com/maps/search/?api=1&query=Takachiho+Gorge' },
+          { time: '12:00', name: '高千穗峽遊船（含於方案，約30分）', transport: '現場划艇', mapUrl: 'https://www.google.com/maps/search/?api=1&query=Takachiho+Gorge+Boat+Rental' },
+          { time: '13:00', name: '高千穗小火車（現場現金付費，約40分）', transport: '觀光小火車', mapUrl: 'https://www.google.com/maps/search/?api=1&query=Takachiho+Amaterasu+Railway' },
+          { time: '15:15', name: '天安河原（約40分）＆ 森林秘境咖啡', transport: '溪谷步行', mapUrl: 'https://www.google.com/maps/search/?api=1&query=Amanoyasukawara' },
+          { time: '18:00', name: '表定回程發車（返抵博多約晚間）', transport: 'Klook 遊覽車', mapUrl: 'https://www.google.com/maps/search/?api=1&query=Hakata+Station+Chikushi+Exit' }
+        ]
+      },
+      {
+        day: 'D3',
+        date: '2/13 (六)',
+        title: '福岡市區慢遊・神社與商店街',
+        hotel: 'EN HOTEL Hakata',
+        hotelMap: 'https://www.google.com/maps/search/?api=1&query=EN+HOTEL+Hakata+Fukuoka',
+        budget: '市區交通 ¥600–1,200 ＋ 餐飲 ¥4,000–7,000',
+        tips: [
+          '前一天高千穗車程較長，今日放慢步調、隨時找咖啡廳坐下休息。',
+          '天神地下街範圍大，走累可直接搭地鐵返回博多或櫛田神社前站。'
+        ],
+        stops: [
+          { time: '10:00', name: '櫛田神社・博多文化街區', transport: '飯店步行', mapUrl: 'https://www.google.com/maps/search/?api=1&query=Kushida+Shrine+Fukuoka' },
+          { time: '11:30', name: '川端通商店街散步＆午餐', transport: '步行', mapUrl: 'https://www.google.com/maps/search/?api=1&query=Kawabata+Shopping+Arcade+Fukuoka' },
+          { time: '14:00', name: '博多運河城 或 天神地下街（二選一）', transport: '步行 / 地鐵', mapUrl: 'https://www.google.com/maps/search/?api=1&query=Canal+City+Hakata' },
+          { time: '17:30', name: '返回 EN HOTEL 休息・周邊晚餐', transport: '步行 / 地鐵', mapUrl: 'https://www.google.com/maps/search/?api=1&query=EN+HOTEL+Hakata+Fukuoka' }
+        ]
+      },
+      {
+        day: 'D4',
+        date: '2/14 (日)',
+        title: '小倉城・門司港懷舊海濱',
+        hotel: 'EN HOTEL Hakata',
+        hotelMap: 'https://www.google.com/maps/search/?api=1&query=EN+HOTEL+Hakata+Fukuoka',
+        budget: 'JR 車資 ¥5,000–12,000 ＋ 餐飲門票 ¥4,000–7,000',
+        tips: [
+          '博多至小倉可選一般 JR 在來線（省錢）或新幹線（省時），購票時留意車種。',
+          '門司港海風較強，務必穿著防風保暖衣物。'
+        ],
+        stops: [
+          { time: '08:30', name: 'JR 博多站出發前往小倉', transport: 'JR 新幹線 / 在來線', mapUrl: 'https://www.google.com/maps/search/?api=1&query=Kokura+Station' },
+          { time: '10:00', name: '小倉城及周邊公園散策', transport: '步行', mapUrl: 'https://www.google.com/maps/search/?api=1&query=Kokura+Castle' },
+          { time: '13:30', name: '小倉站搭車前往門司港', transport: 'JR 鹿兒島本線', mapUrl: 'https://www.google.com/maps/search/?api=1&query=Mojiko+Station' },
+          { time: '14:00', name: '門司港懷舊街區・海濱散步', transport: '步行', mapUrl: 'https://www.google.com/maps/search/?api=1&query=Mojiko+Retro' },
+          { time: '17:00後', name: '門司港返回博多站用晚餐', transport: 'JR 在來線', mapUrl: 'https://www.google.com/maps/search/?api=1&query=Hakata+Station' }
+        ]
+      },
+      {
+        day: 'D5',
+        date: '2/15 (一)',
+        title: '太宰府・別府纜車・入住由布院',
+        hotel: 'Grandpia Resort Yufuin（先至仙洞報到）',
+        hotelMap: 'https://www.google.com/maps/search/?api=1&query=%E3%81%BB%E3%81%9F%E3%82%8B%E3%81%AE%E5%AE%BF%E4%BB%99%E6%B4%9E+2634-1',
+        budget: '簡餐飲品 ¥2,000–4,000（Klook 團費與一泊二食已訂）',
+        tips: [
+          '早上退房先將大行李寄放 EN HOTEL（事前確認），僅帶過夜包上車。',
+          '⚠️ 由布院離團後，先至「ほたるの宿 仙洞」領鑰匙，再到 Grandpia 客房泡湯吃和牛壽喜燒。'
+        ],
+        stops: [
+          { time: '08:10前', name: '集合：福岡東方飯店旁 LAWSON', transport: '步行', mapUrl: 'https://www.google.com/maps/search/?api=1&query=LAWSON+Oriental+Hotel+Fukuoka+Hakata+Station', isHighlight: true },
+          { time: '09:10', name: '太宰府天滿宮自由參觀（約90分）', transport: 'Klook 遊覽車', mapUrl: 'https://www.google.com/maps/search/?api=1&query=Dazaifu+Tenmangu' },
+          { time: '12:40', name: '別府鶴見岳纜車（約60分）', transport: '遊覽車＋纜車', mapUrl: 'https://www.google.com/maps/search/?api=1&query=Beppu+Ropeway' },
+          { time: '14:10', name: '由布院小鎮・金鱗湖自由散策（約140分）', transport: '步行', mapUrl: 'https://www.google.com/maps/search/?api=1&query=Yufuin+Floral+Village' },
+          { time: '16:30起', name: '離團前往「ほたるの宿 仙洞」辦入住', transport: '步行 / 計程車', mapUrl: 'https://www.google.com/maps/dir/?api=1&origin=Yufuin+Station&destination=Hotaru+no+Yado+Sendo+Yufuin&travelmode=driving', isHighlight: true, isRoute: true },
+          { time: '晚間', name: 'Grandpia 客房私人溫泉・和牛壽喜燒晚餐', transport: '旅館內', mapUrl: 'https://www.google.com/maps/search/?api=1&query=Grandpia+Resort+Yufuin+2710-18' }
+        ]
+      },
+      {
+        day: 'D6',
+        date: '2/16 (二)',
+        title: '別府地獄溫泉・17:17 由布院之森',
+        hotel: 'EN HOTEL Hakata',
+        hotelMap: 'https://www.google.com/maps/search/?api=1&query=EN+HOTEL+Hakata+Fukuoka',
+        budget: '巴士券/門票/午餐約 ¥6,000–8,000（由布院之森已含）',
+        tips: [
+          '搭乘龜之井巴士出示 2/11 兌換的「廣域 Wide 券」（當天再刮開日期）。',
+          '🚨 務必於 16:15 前回到由布院站，準時搭乘 17:17 JR 特急「由布院之森」回博多！'
+        ],
+        stops: [
+          { time: '08:30', name: '由布院站搭龜之井巴士往別府鐵輪', transport: '龜之井巴士', mapUrl: 'https://www.google.com/maps/search/?api=1&query=Yufuin+Bus+Center' },
+          { time: '10:00', name: '海地獄（優先參觀）＆ 鬼石坊主地獄', transport: '景區步行', mapUrl: 'https://www.google.com/maps/search/?api=1&query=Umi+Jigoku+Beppu' },
+          { time: '11:30', name: '鐵輪溫泉區散策＆地獄蒸午餐', transport: '步行', mapUrl: 'https://www.google.com/maps/search/?api=1&query=Kannawa+Onsen+Beppu' },
+          { time: '12:30', name: '視體力加看：灶地獄 或 白池地獄', transport: '步行', mapUrl: 'https://www.google.com/maps/search/?api=1&query=Kamado+Jigoku+Beppu' },
+          { time: '16:15前', name: '返抵由布院站・取行李進站', transport: '龜之井巴士', mapUrl: 'https://www.google.com/maps/search/?api=1&query=Yufuin+Station', isHighlight: true },
+          { time: '17:17', name: '搭乘 JR 由布院之森（19:28 抵博多）', transport: 'JR 特急列車', mapUrl: 'https://www.google.com/maps/search/?api=1&query=Hakata+Station', isHighlight: true }
+        ]
+      },
+      {
+        day: 'D7',
+        date: '2/17 (三)',
+        title: '博多・天神購物與伴手禮',
+        hotel: 'EN HOTEL Hakata',
+        hotelMap: 'https://www.google.com/maps/search/?api=1&query=EN+HOTEL+Hakata+Fukuoka',
+        budget: '市區交通 ¥600–1,200 ＋ 餐飲 ¥4,000–7,000（購物另計）',
+        tips: [
+          '全天彈性逛街日，商場內多找座位休息，避免過度步行。',
+          '晚間整理行李，確認託運重量，行動電源與鋰電池務必隨身攜帶。'
+        ],
+        stops: [
+          { time: '10:30', name: 'AMU PLAZA 博多・JR 博多城商場', transport: '步行', mapUrl: 'https://www.google.com/maps/search/?api=1&query=AMU+PLAZA+Hakata' },
+          { time: '14:00', name: '天神地下街 或 博多運河城採買', transport: '地鐵 / 步行', mapUrl: 'https://www.google.com/maps/search/?api=1&query=Tenjin+Underground+Shopping+Center' },
+          { time: '17:30', name: '返回 EN HOTEL 整理戰利品行李', transport: '步行 / 地鐵', mapUrl: 'https://www.google.com/maps/search/?api=1&query=EN+HOTEL+Hakata+Fukuoka' }
+        ]
+      },
+      {
+        day: 'D8',
+        date: '2/18 (四)',
+        title: '博多最後採買・搭機返台',
+        hotel: '溫暖的家（星宇 JX841）',
+        hotelMap: 'https://www.google.com/maps/search/?api=1&query=Fukuoka+Airport+International+Terminal',
+        budget: '機場交通 ¥600–700 ＋ 餐飲 ¥2,000–4,000',
+        tips: [
+          '地鐵僅到福岡機場「國內線」，需轉搭免費接駁巴士至「國際線航廈」，請預留轉乘時間。',
+          '建議 16:00 前抵達機場辦理報到與免稅品手續（19:10 起飛）。'
+        ],
+        stops: [
+          { time: '10:00', name: '退房寄放行李・博多站最後補貨＆午餐', transport: '步行', mapUrl: 'https://www.google.com/maps/search/?api=1&query=Hakata+Hankyu' },
+          { time: '15:30', name: '回飯店領行李 → 前往福岡機場國際線', transport: '地鐵＋航廈接駁', mapUrl: 'https://www.google.com/maps/search/?api=1&query=Fukuoka+Airport+International+Terminal', isHighlight: true },
+          { time: '19:10', name: '星宇 JX841 福岡起飛（20:50 抵桃園）', transport: '國際航班', mapUrl: 'https://www.google.com/maps/search/?api=1&query=Taoyuan+International+Airport' }
+        ]
+      }
+    ];
+
+    // Quick QR Directory Data
+    const quickQRItems = [
+      {
+        title: '博多站 → EN HOTEL 步行導航',
+        subtitle: '博多口 → 西17/21出口 → 步行約7分鐘',
+        url: 'https://www.google.com/maps/dir/?api=1&origin=Hakata+Station+Fukuoka&destination=EN+HOTEL+Hakata+Fukuoka&travelmode=walking'
+      },
+      {
+        title: 'Klook 集合點：福岡東方飯店旁 LAWSON',
+        subtitle: '2/12 (07:45前) & 2/15 (08:10前) 筑紫口側',
+        url: 'https://www.google.com/maps/search/?api=1&query=LAWSON+Oriental+Hotel+Fukuoka+Hakata+Station'
+      },
+      {
+        title: '由布院站 → 仙洞櫃檯 (計程車路線)',
+        subtitle: '2/15 先到此辦入住領鑰匙（川上2634-1）',
+        url: 'https://www.google.com/maps/dir/?api=1&origin=Yufuin+Station&destination=Hotaru+no+Yado+Sendo+Yufuin&travelmode=driving'
+      },
+      {
+        title: '由布院站 → 仙洞櫃檯 (步行導航)',
+        subtitle: '步行約 15 分鐘至入住櫃檯',
+        url: 'https://www.google.com/maps/dir/?api=1&origin=Yufuin+Station&destination=Hotaru+no+Yado+Sendo+Yufuin&travelmode=walking'
+      },
+      {
+        title: 'Grandpia Resort Yufuin 客房位置',
+        subtitle: '領完鑰匙後前往客房（川上2710-18）',
+        url: 'https://www.google.com/maps/search/?api=1&query=Grandpia+Resort+Yufuin+2710-18'
+      },
+      {
+        title: '福岡機場國際線 1F (HIS 換票櫃檯)',
+        subtitle: '2/11 入境後兌換別府由布院廣域巴士券',
+        url: 'https://www.google.com/maps/search/?api=1&query=Fukuoka+Airport+International+Terminal'
+      }
+    ];
+
+    // Pre-trip Checklist Data
+    const defaultChecklist = [
+      { id: 'c1', text: '購買 Klook 別府＆由布院巴士1日券（廣域 Wide）並存憑證' },
+      { id: 'c2', text: '確認 EN HOTEL 2/15～2/16 大件行李跨夜寄放方式' },
+      { id: 'c3', text: '確認由布院 Grandpia 和牛壽喜燒晚餐時間與仙洞報到' },
+      { id: 'c4', text: '向 Klook 確認 2/15 由布院離團下車點與過夜行李放置' },
+      { id: 'c5', text: '兩團 Klook 電子憑證截圖／PDF 傳給爸媽手機離線備份' },
+      { id: 'c6', text: '出發前一晚 20:00–21:00 查收 Klook 導遊通知' },
+      { id: 'c7', text: '核對 2/16 由布院—別府龜之井巴士時刻表與轉乘站' },
+      { id: 'c8', text: '決定別府地獄買「共通券」或現場買「單點門票」' },
+      { id: 'c9', text: '核實 2/16 17:17 由布院之森座位憑證與領票方式' },
+      { id: 'c10', text: '備妥高千穗小火車日圓現金（約 ¥4,600 / 2人）' },
+      { id: 'c11', text: '確認日本漫遊網卡、行動電源、常用藥與旅遊保險' }
+    ];
+
+    let selectedDayIndex = 0;
+    let qrInstance = null;
+
+    // ==================== INITIALIZATION ====================
+    window.onload = function () {
+      renderDayPills();
+      renderDayDetail(0);
+      renderChecklist();
+      renderQuickQRList();
+    };
+
+    // ==================== TAB NAVIGATION ====================
+    function switchTab(tabName) {
+      const views = ['itinerary', 'hotels', 'checklist'];
+      views.forEach(v => {
+        const viewEl = document.getElementById(`view-${v}`);
+        const btnEl = document.getElementById(`tab-${v}`);
+        if (v === tabName) {
+          viewEl.classList.remove('hidden');
+          btnEl.classList.add('bg-indigoJP', 'text-white', 'shadow-sm', 'font-bold');
+          btnEl.classList.remove('text-indigoJP', 'font-medium');
+        } else {
+          viewEl.classList.add('hidden');
+          btnEl.classList.remove('bg-indigoJP', 'text-white', 'shadow-sm', 'font-bold');
+          btnEl.classList.add('text-indigoJP', 'font-medium');
+        }
+      });
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+
+    // ==================== DAY PILLS & DETAIL RENDERING ====================
+    function renderDayPills() {
+      const container = document.getElementById('day-pills-container');
+      container.innerHTML = itineraryData.map((item, idx) => {
+        const isSelected = idx === selectedDayIndex;
+        const activeClass = isSelected
+          ? 'bg-indigoJP text-white shadow-md scale-[1.02]'
+          : 'bg-white text-indigoJP border border-indigoJP/15 hover:bg-indigoLight';
+        return `
+          <button onclick="selectDay(${idx})" class="shrink-0 px-3.5 py-2 rounded-2xl transition flex flex-col items-center min-w-[72px] ${activeClass}">
+            <span class="text-[11px] font-bold tracking-wide opacity-90">${item.day}</span>
+            <span class="text-xs font-bold mt-0.5">${item.date.split(' ')[0]}</span>
+          </button>
+        `;
+      }).join('');
+    }
+
+    function selectDay(idx) {
+      selectedDayIndex = idx;
+      renderDayPills();
+      renderDayDetail(idx);
+    }
+
+    function toggleGoldenRules() {
+      const list = document.getElementById('golden-rules-list');
+      const chevron = document.getElementById('rules-chevron');
+      list.classList.toggle('hidden');
+      chevron.classList.toggle('rotate-180');
+    }
+
+    function renderDayDetail(idx) {
+      const data = itineraryData[idx];
+      const container = document.getElementById('day-detail-container');
+
+      const stopsHTML = data.stops.map((stop, sIdx) => {
+        const isLast = sIdx === data.stops.length - 1;
+        const highlightBorder = stop.isHighlight ? 'border-l-4 border-l-terracotta bg-terracotta/[0.02]' : 'border border-indigoJP/10 bg-white';
+        const routeBadge = stop.isRoute ? `<span class="text-[10px] font-bold bg-goldAccent/20 text-inkDark px-2 py-0.5 rounded-full">導航路線</span>` : '';
+
+        return `
+          <div class="relative pl-6 pb-4 ${isLast ? 'pb-1' : ''}">
+            <!-- Timeline Vertical Line -->
+            ${!isLast ? '<div class="absolute left-[7px] top-3 bottom-0 w-[2px] bg-indigoJP/15"></div>' : ''}
+            <!-- Timeline Dot -->
+            <div class="absolute left-0 top-1.5 w-4 h-4 rounded-full border-2 border-indigoJP ${stop.isHighlight ? 'bg-terracotta border-terracotta' : 'bg-white'}"></div>
+            
+            <div class="rounded-2xl p-3.5 shadow-2xs ${highlightBorder}">
+              <div class="flex items-center justify-between gap-2 mb-1">
+                <span class="text-xs font-bold text-indigoJP bg-indigoLight px-2.5 py-0.5 rounded-full">${stop.time}</span>
+                <div class="flex items-center gap-1.5">
+                  ${routeBadge}
+                  <span class="text-[11px] text-inkMuted font-medium">${stop.transport}</span>
+                </div>
+              </div>
+              
+              <h3 class="text-sm font-bold text-inkDark leading-snug my-1.5">${stop.name}</h3>
+              
+              <!-- Action Row: Google Maps + QR Code -->
+              <div class="flex items-center gap-2 mt-2.5 pt-2 border-t border-indigoJP/5">
+                <a href="${stop.mapUrl}" target="_blank" rel="noopener" class="flex-1 flex items-center justify-center gap-1.5 bg-indigoJP text-white text-xs font-semibold py-2.5 px-3 rounded-xl active:scale-95 transition">
+                  <svg class="w-3.5 h-3.5 shrink-0" fill="currentColor" viewBox="0 0 24 24">
+                    <path d="M12 2C8.13 2 5 5.13 5 9c0 5.25 7 13 7 13s7-7.75 7-13c0-3.87-3.13-7-7-7zm0 9.5a2.5 2.5 0 010-5 2.5 2.5 0 010 5z"/>
+                  </svg>
+                  <span>Google Maps</span>
+                </a>
+                <button onclick="showQR('${stop.name.replace(/'/g, "\\'")}', '${stop.mapUrl}', '${data.date}・${stop.time} (${stop.transport})')" class="flex items-center justify-center gap-1 bg-indigoLight text-indigoJP text-xs font-semibold py-2.5 px-3 rounded-xl active:scale-95 transition" title="顯示導航 QR Code">
+                  <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M3 3h6v6H3V3zm12 0h6v6h-6V3zM3 15h6v6H3v-6zm12 3h3m3 0h-3m0 0v-3m0 3v3" />
+                  </svg>
+                  <span>QR</span>
+                </button>
+              </div>
+            </div>
+          </div>
+        `;
+      }).join('');
+
+      const tipsHTML = data.tips.map(t => `
+        <li class="flex items-start gap-2 text-xs text-inkDark leading-relaxed">
+          <span class="text-terracotta font-bold mt-0.5">•</span>
+          <span>${t}</span>
+        </li>
+      `).join('');
+
+      container.innerHTML = `
+        <!-- Day Header Card -->
+        <div class="jp-card p-4">
+          <div class="flex items-center justify-between mb-1">
+            <span class="text-xs font-bold text-terracotta">${data.day}｜${data.date}</span>
+            <a href="${data.hotelMap}" target="_blank" rel="noopener" class="inline-flex items-center gap-1 text-[11px] font-semibold bg-indigoLight text-indigoJP px-2.5 py-1 rounded-full">
+              <span>🏨 ${data.hotel}</span>
+            </a>
+          </div>
+          <h2 class="text-lg font-bold text-indigoJP mt-1">${data.title}</h2>
+          
+          <!-- Key Reminders Box -->
+          <div class="mt-3 bg-washiBg p-3 rounded-2xl border border-indigoJP/10">
+            <p class="text-[11px] font-bold text-indigoJP mb-1.5">📌 當日重點提醒</p>
+            <ul class="space-y-1.5">${tipsHTML}</ul>
+          </div>
+        </div>
+
+        <!-- Timeline Card -->
+        <div class="jp-card p-4">
+          <div class="flex items-center justify-between mb-3">
+            <h3 class="text-sm font-bold text-indigoJP">行程路線與導航</h3>
+            <span class="text-[11px] text-inkMuted">點擊按鈕開啟地圖或 QR</span>
+          </div>
+          <div class="mt-2">
+            ${stopsHTML}
+          </div>
+        </div>
+
+        <!-- Daily Budget Card -->
+        <div class="jp-card p-3.5 flex items-center justify-between bg-white">
+          <span class="text-xs font-bold text-indigoJP">💴 當日預算參考 (2人)</span>
+          <span class="text-xs font-medium text-inkDark text-right">${data.budget}</span>
+        </div>
+      `;
+    }
+
+    // ==================== QR CODE MODAL LOGIC ====================
+    function showQR(title, url, subtitle) {
+      const modal = document.getElementById('qr-modal');
+      const canvasContainer = document.getElementById('qrcode-canvas');
+      document.getElementById('qr-title').textContent = title;
+      document.getElementById('qr-subtitle').textContent = subtitle || '';
+      document.getElementById('qr-direct-link').href = url;
+
+      canvasContainer.innerHTML = '';
+      qrInstance = new QRCode(canvasContainer, {
+        text: url,
+        width: 196,
+        height: 196,
+        colorDark: '#23406B',
+        colorLight: '#FFFFFF',
+        correctLevel: QRCode.CorrectLevel.M
+      });
+
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+    }
+
+    function closeQRModal(event) {
+      if (event && event.target !== event.currentTarget) return;
+      const modal = document.getElementById('qr-modal');
+      modal.classList.add('hidden');
+      modal.classList.remove('flex');
+    }
+
+    function openQuickQRMenu() {
+      const modal = document.getElementById('quick-qr-modal');
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+    }
+
+    function closeQuickQRMenu(event) {
+      if (event && event.target !== event.currentTarget) return;
+      const modal = document.getElementById('quick-qr-modal');
+      modal.classList.add('hidden');
+      modal.classList.remove('flex');
+    }
+
+    function renderQuickQRList() {
+      const listEl = document.getElementById('quick-qr-list');
+      listEl.innerHTML = quickQRItems.map(item => `
+        <div class="p-3 rounded-2xl bg-washiBg border border-indigoJP/10 flex items-center justify-between gap-3">
+          <div class="min-w-0">
+            <p class="text-xs font-bold text-indigoJP truncate">${item.title}</p>
+            <p class="text-[11px] text-inkMuted truncate mt-0.5">${item.subtitle}</p>
+          </div>
+          <div class="flex items-center gap-1.5 shrink-0">
+            <button onclick="closeQuickQRMenu(); showQR('${item.title.replace(/'/g, "\\'")}', '${item.url}', '${item.subtitle.replace(/'/g, "\\'")}')" class="bg-indigoJP text-white text-xs font-semibold px-3 py-2 rounded-xl active:scale-95 transition">
+              QR碼
+            </button>
+            <a href="${item.url}" target="_blank" rel="noopener" class="bg-white border border-indigoJP/20 text-indigoJP text-xs font-semibold px-2.5 py-2 rounded-xl active:scale-95 transition">
+              地圖
+            </a>
+          </div>
+        </div>
+      `).join('');
+    }
+
+    // ==================== CHECKLIST PERSISTENCE ====================
+    function renderChecklist() {
+      let savedState = {};
+      try {
+        savedState = JSON.parse(localStorage.getItem('kyushu_2027_checklist') || '{}');
+      } catch (e) {
+        savedState = {};
+      }
+
+      const container = document.getElementById('checklist-items');
+      let completedCount = 0;
+
+      container.innerHTML = defaultChecklist.map(item => {
+        const checked = !!savedState[item.id];
+        if (checked) completedCount++;
+        return `
+          <label class="flex items-start gap-3 p-3 rounded-2xl border transition cursor-pointer ${checked ? 'bg-washiBg border-transparent opacity-60' : 'bg-white border-indigoJP/10'}">
+            <input type="checkbox" ${checked ? 'checked' : ''} onchange="toggleCheckItem('${item.id}')" class="mt-0.5 w-4 h-4 accent-[#23406B] rounded cursor-pointer shrink-0" />
+            <span class="text-xs leading-relaxed ${checked ? 'line-through text-inkMuted' : 'text-inkDark font-medium'}">${item.text}</span>
+          </label>
+        `;
+      }).join('');
+
+      document.getElementById('checklist-progress').textContent = `${completedCount}/${defaultChecklist.length}`;
+    }
+
+    function toggleCheckItem(id) {
+      let savedState = {};
+      try {
+        savedState = JSON.parse(localStorage.getItem('kyushu_2027_checklist') || '{}');
+      } catch (e) {
+        savedState = {};
+      }
+      savedState[id] = !savedState[id];
+      try {
+        localStorage.setItem('kyushu_2027_checklist', JSON.stringify(savedState));
+      } catch (e) {}
+      renderChecklist();
+    }
+
+    // ==================== CLIPBOARD HELPER ====================
+    function copyText(text) {
+      const textarea = document.createElement('textarea');
+      textarea.value = text;
+      textarea.style.position = 'fixed';
+      textarea.style.opacity = '0';
+      document.body.appendChild(textarea);
+      textarea.select();
+      try {
+        document.execCommand('copy');
+        showToast('已複製日文地址');
+      } catch (err) {
+        showToast('複製失敗，請手動選取');
+      }
+      document.body.removeChild(textarea);
+    }
+
+    function showToast(msg) {
+      const toast = document.getElementById('toast');
+      toast.textContent = msg;
+      toast.classList.remove('hidden');
+      setTimeout(() => {
+        toast.classList.add('hidden');
+      }, 2000);
+    }
+  </script>
+</body>
+</html>
